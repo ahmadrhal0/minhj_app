@@ -1,4 +1,5 @@
 ﻿// lib/screens/counters/counters_screen.dart
+import 'dart:ui' show PathMetric;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -31,7 +32,9 @@ class _CountersScreenState extends State<CountersScreen> {
     }
     if (!mounted) return;
     setState(() {
-      _counters = all.map((c) => {'id': c.id, 'name': c.name, 'unit': c.unit, 'value': c.value}).toList();
+      _counters = all
+          .map((c) => {'id': c.id, 'name': c.name, 'unit': c.unit, 'value': c.value})
+          .toList();
       _todayDeltas = deltas;
     });
   }
@@ -49,8 +52,11 @@ class _CountersScreenState extends State<CountersScreen> {
         backgroundColor: t.card,
         title: Text('تصفير العداد؟', style: TextStyle(color: t.text)),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('لا', style: TextStyle(color: t.sub))),
-          ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('نعم')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text('لا', style: TextStyle(color: t.sub))),
+          ElevatedButton(
+              onPressed: () => Navigator.pop(ctx, true), child: const Text('نعم')),
         ],
       ),
     );
@@ -67,8 +73,11 @@ class _CountersScreenState extends State<CountersScreen> {
       builder: (ctx) => AlertDialog(
         backgroundColor: t.card,
         title: Text('حذف العداد؟', style: TextStyle(color: t.text)),
+        content: Text('سيتم حذف العداد وسجله.', style: TextStyle(color: t.sub)),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('لا', style: TextStyle(color: t.sub))),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text('لا', style: TextStyle(color: t.sub))),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
             onPressed: () => Navigator.pop(ctx, true),
@@ -98,19 +107,30 @@ class _CountersScreenState extends State<CountersScreen> {
             TextField(
               controller: nameCtrl,
               style: TextStyle(color: t.text),
-              decoration: InputDecoration(labelText: 'اسم العداد', labelStyle: TextStyle(color: t.sub), filled: true, fillColor: t.bg),
+              decoration: InputDecoration(
+                  labelText: 'اسم العداد',
+                  labelStyle: TextStyle(color: t.sub),
+                  filled: true,
+                  fillColor: t.bg),
             ),
             const SizedBox(height: 8),
             TextField(
               controller: unitCtrl,
               style: TextStyle(color: t.text),
-              decoration: InputDecoration(labelText: 'الوحدة', labelStyle: TextStyle(color: t.sub), filled: true, fillColor: t.bg),
+              decoration: InputDecoration(
+                  labelText: 'الوحدة',
+                  labelStyle: TextStyle(color: t.sub),
+                  filled: true,
+                  fillColor: t.bg),
             ),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('إلغاء', style: TextStyle(color: t.sub))),
-          ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('حفظ')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text('إلغاء', style: TextStyle(color: t.sub))),
+          ElevatedButton(
+              onPressed: () => Navigator.pop(ctx, true), child: const Text('حفظ')),
         ],
       ),
     );
@@ -124,36 +144,31 @@ class _CountersScreenState extends State<CountersScreen> {
   Widget build(BuildContext context) {
     final t = context.watch<ThemeProvider>().theme;
 
-    return Column(
+    return ListView(
+      padding: const EdgeInsets.all(16),
       children: [
-        Padding(
-          padding: const EdgeInsets.all(12),
-          child: Row(
-            children: [
-              Text('العدادات الدراسية', style: TextStyle(color: t.text, fontSize: 16, fontWeight: FontWeight.bold)),
-              const Spacer(),
-              ElevatedButton.icon(
-                onPressed: _addDialog,
-                icon: const Icon(Icons.add, size: 16),
-                label: const Text('عداد جديد'),
+        ..._counters.map((c) => _counterCard(c, t)),
+        const SizedBox(height: 8),
+        CustomPaint(
+          painter: _DashedBorderPainter(color: t.btn),
+          child: InkWell(
+            onTap: _addDialog,
+            borderRadius: BorderRadius.circular(14),
+            child: Container(
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              alignment: Alignment.center,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.add, color: t.btn, size: 20),
+                  const SizedBox(width: 6),
+                  Text('عداد جديد',
+                      style: TextStyle(
+                          color: t.btn, fontSize: 16, fontWeight: FontWeight.bold)),
+                ],
               ),
-            ],
+            ),
           ),
-        ),
-        Expanded(
-          child: _counters.isEmpty
-              ? Center(child: Text('لا توجد عدادات', style: TextStyle(color: t.sub)))
-              : GridView.builder(
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 3,
-                    crossAxisSpacing: 8,
-                    mainAxisSpacing: 8,
-                    childAspectRatio: 0.75,
-                  ),
-                  itemCount: _counters.length,
-                  itemBuilder: (_, i) => _counterCard(_counters[i], t),
-                ),
         ),
       ],
     );
@@ -163,44 +178,113 @@ class _CountersScreenState extends State<CountersScreen> {
     final id = c['id'] as int;
     final delta = _todayDeltas[id] ?? 0;
     return Container(
-      padding: const EdgeInsets.all(8),
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: t.card,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: t.sub),
       ),
-      child: Column(
+      child: Row(
         children: [
-          Text(c['name'], style: TextStyle(color: t.text, fontSize: 11), textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis),
-          const Spacer(),
-          Text('${c['value']}', style: TextStyle(color: t.btn, fontSize: 28, fontWeight: FontWeight.bold)),
-          Text('${c['unit']}  •  ${delta >= 0 ? '+' : ''}$delta', style: TextStyle(color: t.sub, fontSize: 9)),
-          const Spacer(),
-          Wrap(
-            spacing: 3,
-            runSpacing: 3,
-            alignment: WrapAlignment.center,
-            children: [
-              _btn('➖', () => _bump(id, -1), t),
-              _btn('➕', () => _bump(id, 1), t),
-              _btn('+5', () => _bump(id, 5), t),
-              _btn('↺', () => _reset(id), t),
-              _btn('🗑', () => _delete(id), t),
-            ],
+          _roundBtn(t, Icons.add, () => _bump(id, 1), isPrimary: true),
+          const SizedBox(width: 8),
+          _roundBtn(t, Icons.remove, () => _bump(id, -1)),
+          const SizedBox(width: 8),
+          _roundBtn(t, Icons.delete_outline, () => _delete(id), isDanger: true),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(c['name'],
+                    style: TextStyle(
+                        color: t.text, fontSize: 15, fontWeight: FontWeight.bold),
+                    textAlign: TextAlign.right),
+                const SizedBox(height: 4),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    Text('${c['value']}',
+                        style: TextStyle(
+                            color: t.btn, fontSize: 30, fontWeight: FontWeight.bold)),
+                    const SizedBox(width: 6),
+                    Text(c['unit'], style: TextStyle(color: t.sub, fontSize: 12)),
+                  ],
+                ),
+                if (delta != 0)
+                  Text('اليوم: ${delta > 0 ? '+' : ''}$delta',
+                      style: TextStyle(color: t.sub, fontSize: 10)),
+              ],
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _btn(String label, VoidCallback onTap, dynamic t) {
+  Widget _roundBtn(dynamic t, IconData icon, VoidCallback onTap,
+      {bool isPrimary = false, bool isDanger = false}) {
+    Color bg;
+    Color fg;
+    if (isPrimary) {
+      bg = t.btn;
+      fg = t.bg;
+    } else if (isDanger) {
+      bg = Colors.red.withOpacity(0.15);
+      fg = Colors.red;
+    } else {
+      bg = t.bg;
+      fg = t.text;
+    }
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-        decoration: BoxDecoration(color: t.btn, borderRadius: BorderRadius.circular(6)),
-        child: Text(label, style: TextStyle(color: t.bg, fontWeight: FontWeight.bold, fontSize: 11)),
+        width: 48,
+        height: 48,
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: isPrimary ? t.btn : t.sub),
+        ),
+        child: Icon(icon, color: fg, size: 22),
       ),
     );
   }
+}
+
+class _DashedBorderPainter extends CustomPainter {
+  final Color color;
+  _DashedBorderPainter({required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 1.5
+      ..style = PaintingStyle.stroke;
+    final rrect = RRect.fromRectAndRadius(
+      Rect.fromLTWH(0, 0, size.width, size.height),
+      const Radius.circular(14),
+    );
+    final path = Path()..addRRect(rrect);
+    final dashPath = _dashPath(path, dashWidth: 6, dashSpace: 4);
+    canvas.drawPath(dashPath, paint);
+  }
+
+  Path _dashPath(Path source, {required double dashWidth, required double dashSpace}) {
+    final Path dest = Path();
+    for (final PathMetric metric in source.computeMetrics()) {
+      double distance = 0;
+      while (distance < metric.length) {
+        dest.addPath(metric.extractPath(distance, distance + dashWidth), Offset.zero);
+        distance += dashWidth + dashSpace;
+      }
+    }
+    return dest;
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

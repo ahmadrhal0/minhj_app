@@ -49,8 +49,6 @@ const List<NavItem> kAllPages = [
   NavItem('الإعدادات', Icons.settings, 'settings'),
 ];
 
-const List<String> kBottomKeys = ['home', 'tasks', 'library', 'timer', 'more'];
-
 class MainNavigation extends StatefulWidget {
   const MainNavigation({super.key});
 
@@ -59,10 +57,9 @@ class MainNavigation extends StatefulWidget {
 }
 
 class _MainNavigationState extends State<MainNavigation> {
-  int _currentBottom = 0;
   String _currentPage = 'home';
+  bool _sidebarOpen = false;
   final List<String> _history = [];
-  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
   Widget _buildPage(String key) {
     switch (key) {
@@ -117,36 +114,22 @@ class _MainNavigationState extends State<MainNavigation> {
         _history.add(_currentPage);
       }
       _currentPage = key;
-      final idx = kBottomKeys.indexOf(key);
-      if (idx >= 0 && idx < 4) _currentBottom = idx;
+      _sidebarOpen = false;
     });
-
-    if (_scaffoldKey.currentState?.isDrawerOpen ?? false) {
-      Navigator.of(context).pop();
-    }
   }
 
   void _goBack() {
-    if (_history.isNotEmpty) {
-      setState(() {
+    setState(() {
+      if (_history.isNotEmpty) {
         _currentPage = _history.removeLast();
-        final idx = kBottomKeys.indexOf(_currentPage);
-        if (idx >= 0 && idx < 4) _currentBottom = idx;
-      });
-    } else {
-      setState(() {
+      } else {
         _currentPage = 'home';
-        _currentBottom = 0;
-      });
-    }
+      }
+    });
   }
 
-  void _onBottomTap(int idx) {
-    if (idx == 4) {
-      _scaffoldKey.currentState?.openDrawer();
-      return;
-    }
-    _goToPage(kBottomKeys[idx]);
+  void _toggleSidebar() {
+    setState(() => _sidebarOpen = !_sidebarOpen);
   }
 
   @override
@@ -158,7 +141,6 @@ class _MainNavigationState extends State<MainNavigation> {
         .label;
 
     return Scaffold(
-      key: _scaffoldKey,
       backgroundColor: t.bg,
       appBar: AppBar(
         backgroundColor: t.card,
@@ -166,10 +148,12 @@ class _MainNavigationState extends State<MainNavigation> {
         elevation: 0,
         leading: IconButton(
           icon: Icon(Icons.menu, color: t.text),
-          onPressed: () => _scaffoldKey.currentState?.openDrawer(),
+          onPressed: _toggleSidebar,
         ),
-        title: Text(currentLabel,
-            style: TextStyle(color: t.text, fontWeight: FontWeight.bold)),
+        title: Text(
+          currentLabel,
+          style: TextStyle(color: t.text, fontWeight: FontWeight.bold),
+        ),
         actions: [
           IconButton(
             icon: Icon(Icons.search, color: t.text),
@@ -183,65 +167,113 @@ class _MainNavigationState extends State<MainNavigation> {
           ),
         ],
       ),
-      drawer: _buildDrawer(t, settings),
-      body: _buildPage(_currentPage),
-      bottomNavigationBar: NavigationBar(
-        backgroundColor: t.card,
-        indicatorColor: t.btn.withOpacity(0.3),
-        selectedIndex: _currentBottom,
-        onDestinationSelected: _onBottomTap,
-        destinations: [
-          NavigationDestination(icon: Icon(Icons.home, color: t.text), selectedIcon: Icon(Icons.home, color: t.btn), label: 'الرئيسية'),
-          NavigationDestination(icon: Icon(Icons.task, color: t.text), selectedIcon: Icon(Icons.task, color: t.btn), label: 'المهام'),
-          NavigationDestination(icon: Icon(Icons.folder, color: t.text), selectedIcon: Icon(Icons.folder, color: t.btn), label: 'المكتبة'),
-          NavigationDestination(icon: Icon(Icons.timer, color: t.text), selectedIcon: Icon(Icons.timer, color: t.btn), label: 'المؤقت'),
-          NavigationDestination(icon: Icon(Icons.more_horiz, color: t.text), selectedIcon: Icon(Icons.more_horiz, color: t.btn), label: 'المزيد'),
+      body: Stack(
+        children: [
+          // المحتوى
+          _buildPage(_currentPage),
+
+          // الخلفية المعتمة
+          if (_sidebarOpen)
+            GestureDetector(
+              onTap: _toggleSidebar,
+              child: Container(color: Colors.black.withOpacity(0.5)),
+            ),
+
+          // القائمة على اليمين (RTL)
+          AnimatedPositioned(
+            duration: const Duration(milliseconds: 250),
+            curve: Curves.easeInOut,
+            right: _sidebarOpen ? 0 : -280,
+            top: 0,
+            bottom: 0,
+            width: 280,
+            child: _buildSidebar(t, settings),
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildDrawer(dynamic t, SettingsProvider settings) {
-    return Drawer(
-      backgroundColor: t.card,
-      child: SafeArea(
-        child: Column(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(20),
-              width: double.infinity,
-              decoration: BoxDecoration(border: Border(bottom: BorderSide(color: t.sub))),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(Icons.school, color: t.btn, size: 50),
-                  const SizedBox(height: 8),
-                  Text('منهاج', style: TextStyle(color: t.btn, fontSize: 24, fontWeight: FontWeight.bold)),
-                  Text(settings.name.isNotEmpty ? settings.name : 'Minhaj Study Book',
-                      style: TextStyle(color: t.text, fontSize: 14)),
-                ],
-              ),
+  Widget _buildSidebar(dynamic t, SettingsProvider settings) {
+    return Material(
+      color: t.card,
+      elevation: 8,
+      clipBehavior: Clip.hardEdge,
+      child: Column(
+        children: [
+          // رأس القائمة
+          Container(
+            padding: EdgeInsets.only(
+              top: MediaQuery.of(context).padding.top + 20,
+              left: 20,
+              right: 20,
+              bottom: 20,
             ),
-            Expanded(
-              child: ListView(
-                padding: EdgeInsets.zero,
-                children: kAllPages.map((p) {
-                  final selected = p.key == _currentPage;
-                  return ListTile(
-                    leading: Icon(p.icon, color: selected ? t.bg : t.icon),
-                    title: Text(p.label,
+            width: double.infinity,
+            decoration: BoxDecoration(
+              color: t.card,
+              border: Border(bottom: BorderSide(color: t.sub)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.school, color: t.btn, size: 50),
+                const SizedBox(height: 8),
+                Text(
+                  'منهاج',
+                  style: TextStyle(
+                    color: t.btn,
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                Text(
+                  settings.name.isNotEmpty
+                      ? settings.name
+                      : 'Minhaj Study Book',
+                  style: TextStyle(color: t.text, fontSize: 14),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: ListView.builder(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              itemCount: kAllPages.length,
+              itemBuilder: (context, index) {
+                final p = kAllPages[index];
+                final selected = p.key == _currentPage;
+                return Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  child: Material(
+                    color: selected ? t.btn : Colors.transparent,
+                    borderRadius: BorderRadius.circular(10),
+                    clipBehavior: Clip.antiAlias,
+                    child: ListTile(
+                      dense: true,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 2,
+                      ),
+                      leading: Icon(p.icon, color: selected ? t.bg : t.icon),
+                      title: Text(
+                        p.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                            color: selected ? t.bg : t.text,
-                            fontWeight: selected ? FontWeight.bold : FontWeight.normal)),
-                    selected: selected,
-                    selectedTileColor: t.btn,
-                    onTap: () => _goToPage(p.key),
-                  );
-                }).toList(),
-              ),
+                          color: selected ? t.bg : t.text,
+                          fontWeight:
+                              selected ? FontWeight.bold : FontWeight.normal,
+                        ),
+                      ),
+                      onTap: () => _goToPage(p.key),
+                    ),
+                  ),
+                );
+              },
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
